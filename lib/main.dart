@@ -1,64 +1,33 @@
-import 'package:flutter/material.dart';
-import 'package:flingstation2/view/home_page.dart';
-import 'package:flingstation2/view/settings_page.dart';
-import 'package:flingstation2/view/sellList_page.dart';
-import 'package:flutter/services.dart';
-
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:flingstation2/app.dart';
+import 'package:flingstation2/core/database/database_helper.dart';
+import 'package:flingstation2/core/storage/storage_service.dart';
+import 'package:flingstation2/features/printer/presentation/controllers/printer_controller.dart';
+import 'package:flingstation2/features/products/presentation/controllers/extra_item_controller.dart';
+import 'package:flingstation2/features/products/presentation/controllers/main_product_controller.dart';
+import 'package:flingstation2/features/sales_history/presentation/controllers/sales_history_controller.dart';
+import 'package:flingstation2/features/shifts/presentation/controllers/shift_controller.dart';
 
-void main() {
-  runApp(Myapp());
-}
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-class Myapp extends StatelessWidget {
-  var _currentIndex = 1.obs;
-  final List<Widget> _pages = [Settings(), Home(), SsellList()];
-  @override
-  Widget build(BuildContext context) {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
-    // TODO: implement build
-    return GetMaterialApp(
-        debugShowCheckedModeBanner: false, // Hide the debug banner
-        title: 'Filling Station',
-        home: Scaffold(
-          appBar: AppBar(
-              title: Text(
-                'PRODHAN CNG & FILLING STATION',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold),
-              ),
-              flexibleSpace: Container(
-                decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [
-                  Colors.indigoAccent,
-                  Colors.deepPurpleAccent
-                ])),
-              )),
-          body: Obx(
-            () => _pages[_currentIndex.value],
-          ),
-          bottomNavigationBar: Obx(() => BottomNavigationBar(
-                currentIndex: _currentIndex.value,
-                onTap: (index) {
-                  _currentIndex.value = index;
-                },
-                items: const <BottomNavigationBarItem>[
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.settings),
-                    label: 'Settings',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.home),
-                    label: 'Home',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.list_rounded),
-                    label: 'Sell List',
-                  ),
-                ],
-              )),
-        ));
+  if (!kIsWeb && (Platform.isLinux || Platform.isWindows)) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
   }
+
+  await Get.putAsync<StorageService>(() => StorageService().init());
+  await DatabaseHelper.instance.database;
+
+  Get.put(MainProductController());
+  Get.put(ExtraItemController());
+  Get.put(PrinterController());
+  Get.put(ShiftController());
+  Get.put(SalesHistoryController());
+
+  runApp(const FillingStationApp());
 }
